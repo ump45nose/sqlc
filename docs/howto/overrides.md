@@ -48,7 +48,7 @@ sql:
 Each element in the `overrides` list has the following keys:
 
 - `db_type`:
-  - A database type to override. Find the full list of supported types in [postgresql_type.go](https://github.com/sqlc-dev/sqlc/blob/main/internal/codegen/golang/postgresql_type.go#L12) or [mysql_type.go](https://github.com/sqlc-dev/sqlc/blob/main/internal/codegen/golang/mysql_type.go#L12). Note that for Postgres you must use pg_catalog-prefixed names where available. `db_type` and `column` are mutually exclusive.
+  - A database type to override. Find the full list of supported types in [postgresql_type.go](https://github.com/sqlc-dev/sqlc/blob/main/internal/codegen/golang/postgresql_type.go#L12) or [mysql_type.go](https://github.com/sqlc-dev/sqlc/blob/main/internal/codegen/golang/mysql_type.go#L12). Note that for Postgres you must use pg_catalog-prefixed names where available. `db_type` and `column` are mutually exclusive. See [Choosing the `db_type` value](#choosing-the-db_type-value) for how to find the exact string to write.
 - `column`:
   - A column name to override. The value should be of the form `table.column` but you can also specify `schema.table.column` or `catalog.schema.table.column`. `column` and `db_type` are mutually exclusive.
 - `go_type`:
@@ -60,6 +60,29 @@ Each element in the `overrides` list has the following keys:
   - If `true`, sqlc will apply this override when a numeric column is unsigned.
     Note that this only applies to `db_type` overrides and has no effect on `column` overrides.
     Defaults to `false`.
+
+
+### Choosing the `db_type` value
+
+The string you write in `db_type` is the type name sqlc matched against your column, not
+the name you wrote in the DDL. Getting this right is the most common source of confusion,
+because a column declared as one thing in your schema can be reported by the database under
+a different name.
+
+sqlc accepts any spelling listed in the same `case` as the Go type you want to override.
+Those spellings can differ from each other, so more than one spelling often works:
+`timestamptz` matches `pg_catalog.timestamptz`, `timestamptz` and
+`timestamp with time zone`, while `uuid` matches only `uuid`. Because not every type has a
+qualified spelling, check the switch statement for the type you care about rather than
+assuming a prefix exists.
+
+If you are unsure what sqlc sees for a column, the Go type in the generated struct tells you
+which branch was taken: search the switch statement for that Go type, and every spelling
+listed on the same `case` line is a valid `db_type` for it.
+
+Types that need special handling, such as arrays, ranges and enums, have their own pages:
+see [Datatypes](datatypes.md).
+
 - `nullable`:
   - If `true`, sqlc will apply this override when a column is nullable.
     Otherwise `sqlc` will apply this override when a column is non-nullable.
