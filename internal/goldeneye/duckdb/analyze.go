@@ -75,12 +75,7 @@ func bind(query string) (string, []placeholder) {
 				i += end
 			}
 		case strings.HasPrefix(query[i:], "/*"):
-			end := strings.Index(query[i:], "*/")
-			if end < 0 {
-				i = len(query)
-			} else {
-				i += end + 2
-			}
+			i = blockCommentEnd(query, i)
 		case c == '?':
 			occ = append(occ, occurrence{start: i, end: i + 1})
 			i++
@@ -789,12 +784,7 @@ func (a *analyzer) substitute(sql string, phs []placeholder, bindings map[int]*b
 			out.WriteString(sql[i:end])
 			i = end
 		case strings.HasPrefix(sql[i:], "/*"):
-			end := strings.Index(sql[i:], "*/")
-			if end < 0 {
-				end = len(sql)
-			} else {
-				end += i + 2
-			}
+			end := blockCommentEnd(sql, i)
 			out.WriteString(sql[i:end])
 			i = end
 		case c == '$' && numberedRe.MatchString(sql[i:]):

@@ -39,12 +39,7 @@ func tokenize(src string) []token {
 				i += end
 			}
 		case strings.HasPrefix(src[i:], "/*"):
-			end := strings.Index(src[i:], "*/")
-			if end < 0 {
-				i = len(src)
-			} else {
-				i += end + 2
-			}
+			i = blockCommentEnd(src, i)
 		case c == '\'':
 			end := quotedEnd(src, i)
 			out = append(out, token{'s', src[i:end]})
@@ -91,6 +86,31 @@ func tokenize(src string) []token {
 		}
 	}
 	return out
+}
+
+// blockCommentEnd returns the index just past the block comment starting
+// at i, or len(s) when it is never closed. DuckDB nests block comments: a
+// /* inside one opens another, which has to be closed before the outer
+// comment ends, so a ? or parameter opened inside the outer part of a
+// nested comment stays a comment.
+func blockCommentEnd(s string, i int) int {
+	depth := 0
+	for i < len(s) {
+		switch {
+		case strings.HasPrefix(s[i:], "/*"):
+			depth++
+			i += 2
+		case strings.HasPrefix(s[i:], "*/"):
+			depth--
+			i += 2
+			if depth == 0 {
+				return i
+			}
+		default:
+			i++
+		}
+	}
+	return len(s)
 }
 
 // quotedEnd returns the index just past the quoted token starting at i,
