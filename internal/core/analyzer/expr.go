@@ -286,13 +286,18 @@ func (a *analyzer) typeAExpr(e *ast.A_Expr) (exprType, error) {
 	// Engines that do not have a dedicated boolean node report AND and OR as
 	// operators. They combine predicates whatever the dialect.
 	if opName == "AND" || opName == "OR" {
-		if _, err := a.typeExpr(e.Lexpr); err != nil {
+		boolT, err := a.boolType(false)
+		if err != nil {
 			return exprType{}, err
 		}
-		if _, err := a.typeExpr(e.Rexpr); err != nil {
+		// Both operands are conditions, so a bare placeholder is a boolean.
+		if err := a.typeOperands(e.Lexpr, boolT); err != nil {
 			return exprType{}, err
 		}
-		return a.boolType(false)
+		if err := a.typeOperands(e.Rexpr, boolT); err != nil {
+			return exprType{}, err
+		}
+		return boolT, nil
 	}
 
 	leftT, err := a.typeExpr(e.Lexpr)
@@ -864,12 +869,17 @@ func (a *analyzer) resolveOperator(name string, leftT, rightT exprType) (core.Op
 }
 
 func (a *analyzer) typeBoolExpr(b *ast.BoolExpr) (exprType, error) {
+	boolT, err := a.boolType(false)
+	if err != nil {
+		return exprType{}, err
+	}
+	// NOT, AND and OR take conditions, so a bare placeholder is a boolean.
 	for _, item := range listItems(b.Args) {
-		if _, err := a.typeExpr(item); err != nil {
+		if err := a.typeOperands(item, boolT); err != nil {
 			return exprType{}, err
 		}
 	}
-	return a.boolType(false)
+	return boolT, nil
 }
 
 func (a *analyzer) typeFuncCall(f *ast.FuncCall) (exprType, error) {
