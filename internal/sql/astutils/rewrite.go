@@ -148,6 +148,9 @@ func (a *application) apply(parent ast.Node, name string, iter *iterator, n ast.
 	case *ast.AlterTypeAddValueStmt:
 		a.apply(n, "Type", nil, n.Type)
 
+	case *ast.AlterTypeSetSchemaStmt:
+		a.apply(n, "Type", nil, n.Type)
+
 	case *ast.AlterTypeRenameValueStmt:
 		a.apply(n, "Type", nil, n.Type)
 
@@ -408,7 +411,7 @@ func (a *application) apply(parent ast.Node, name string, iter *iterator, n ast.
 	case *ast.BitString:
 		// pass
 
-	case *ast.BlockIdData:
+	case *ast.BlockIdData, *ast.BlockId:
 		// pass
 
 	case *ast.Boolean:
@@ -899,6 +902,14 @@ func (a *application) apply(parent ast.Node, name string, iter *iterator, n ast.
 		a.apply(n, "Xpr", nil, n.Xpr)
 		a.apply(n, "Args", nil, n.Args)
 
+	case *ast.DistinctExpr:
+		a.apply(n, "Xpr", nil, n.Xpr)
+		a.apply(n, "Args", nil, n.Args)
+
+	case *ast.NullIfExpr:
+		a.apply(n, "Xpr", nil, n.Xpr)
+		a.apply(n, "Args", nil, n.Args)
+
 	case *ast.Param:
 		a.apply(n, "Xpr", nil, n.Xpr)
 
@@ -908,7 +919,7 @@ func (a *application) apply(parent ast.Node, name string, iter *iterator, n ast.
 	case *ast.ParamExternData:
 		// pass
 
-	case *ast.ParamListInfoData:
+	case *ast.ParamListInfoData, *ast.ParamListInfo:
 		// pass
 
 	case *ast.ParamRef:

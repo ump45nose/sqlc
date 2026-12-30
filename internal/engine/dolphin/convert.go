@@ -1,6 +1,7 @@
 package dolphin
 
 import (
+	"fmt"
 	"log"
 	"strconv"
 	"strings"
@@ -21,6 +22,25 @@ type cc struct {
 	// lowercasing them for case-insensitive catalog matching; the format
 	// parser sets it (see NewFormatParser).
 	preserveCase bool
+}
+
+// convertError is what the convert functions, which have no error to return,
+// panic with. It doesn't leave the package.
+type convertError struct{ err error }
+
+// translateStmt converts one parsed statement, and returns the error if
+// converting one of its nodes fails.
+func translateStmt(c *cc, node pcast.Node) (n ast.Node, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			cerr, ok := r.(convertError)
+			if !ok {
+				panic(r)
+			}
+			n, err = nil, cerr.err
+		}
+	}()
+	return c.convert(node), nil
 }
 
 func todo(n pcast.Node) *ast.TODO {
@@ -453,7 +473,7 @@ func (c *cc) convertDeleteStmt(n *pcast.DeleteStmt) *ast.DeleteStmt {
 		// Single-table DELETE
 		rels := c.convertTableRefsClause(n.TableRefs)
 		if len(rels.Items) != 1 {
-			panic("expected one range var")
+			panic(convertError{fmt.Errorf("expected one table reference, found %d", len(rels.Items))})
 		}
 		relations := &ast.List{}
 		convertToRangeVarList(rels, relations)
@@ -568,12 +588,12 @@ func (c *cc) convertFuncCallExpr(n *pcast.FuncCallExpr) ast.Node {
 func (c *cc) convertInsertStmt(n *pcast.InsertStmt) *ast.InsertStmt {
 	rels := c.convertTableRefsClause(n.Table)
 	if len(rels.Items) != 1 {
-		panic("expected one range var")
+		panic(convertError{fmt.Errorf("expected one table reference, found %d", len(rels.Items))})
 	}
 	rel := rels.Items[0]
 	rangeVar, ok := rel.(*ast.RangeVar)
 	if !ok {
-		panic("expected range var")
+		panic(convertError{fmt.Errorf("expected a table name, found %T", rel)})
 	}
 
 	insert := &ast.InsertStmt{
@@ -792,7 +812,7 @@ func (c *cc) convertWithClause(n *pcast.WithClause) *ast.WithClause {
 func (c *cc) convertUpdateStmt(n *pcast.UpdateStmt) *ast.UpdateStmt {
 	rels := c.convertTableRefsClause(n.TableRefs)
 	if len(rels.Items) != 1 {
-		panic("expected one range var")
+		panic(convertError{fmt.Errorf("expected one table reference, found %d", len(rels.Items))})
 	}
 
 	relations := &ast.List{}

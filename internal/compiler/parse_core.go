@@ -17,7 +17,7 @@ import (
 	"github.com/sqlc-dev/sqlc/internal/sql/validate"
 )
 
-func (c *Compiler) parseQueryCore(raw *ast.RawStmt, src string, pre *preprocess.Statement) (*Query, error) {
+func (c *Compiler) parseQueryCore(raw *ast.RawStmt, src string, pre *preprocess.Statement) (query *Query, err error) {
 	rawSQL, err := source.Pluck(src, raw.StmtLocation, raw.StmtLen)
 	if err != nil {
 		return nil, err
@@ -36,6 +36,18 @@ func (c *Compiler) parseQueryCore(raw *ast.RawStmt, src string, pre *preprocess.
 	if err := validate.Cmd(raw.Stmt, name, cmd); err != nil {
 		return nil, err
 	}
+
+	// A bug in the analyzer shouldn't crash sqlc: it is reported as an
+	// error naming the query and where in the file it starts, like any
+	// other analysis error.
+	defer func() {
+		if r := recover(); r != nil {
+			query, err = nil, &sqlerr.Error{
+				Message:  fmt.Sprintf("internal error analyzing query %q: %v", name, r),
+				Location: raw.Pos(),
+			}
+		}
+	}()
 
 	md := metadata.Metadata{Name: name, Cmd: cmd}
 	cleanedComments, err := source.CleanedComments(rawSQL, c.parser.CommentSyntax())

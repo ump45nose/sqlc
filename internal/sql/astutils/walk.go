@@ -504,7 +504,7 @@ func Walk(f Visitor, node ast.Node) {
 	case *ast.BitString:
 		// pass
 
-	case *ast.BlockIdData:
+	case *ast.BlockIdData, *ast.BlockId:
 		// pass
 
 	case *ast.BoolExpr:
@@ -1480,6 +1480,22 @@ func Walk(f Visitor, node ast.Node) {
 			Walk(f, n.Args)
 		}
 
+	case *ast.DistinctExpr:
+		if n.Xpr != nil {
+			Walk(f, n.Xpr)
+		}
+		if n.Args != nil {
+			Walk(f, n.Args)
+		}
+
+	case *ast.NullIfExpr:
+		if n.Xpr != nil {
+			Walk(f, n.Xpr)
+		}
+		if n.Args != nil {
+			Walk(f, n.Args)
+		}
+
 	case *ast.Param:
 		if n.Xpr != nil {
 			Walk(f, n.Xpr)
@@ -1491,7 +1507,7 @@ func Walk(f Visitor, node ast.Node) {
 	case *ast.ParamExternData:
 		// pass
 
-	case *ast.ParamListInfoData:
+	case *ast.ParamListInfoData, *ast.ParamListInfo:
 		// pass
 
 	case *ast.ParamRef:

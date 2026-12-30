@@ -100,7 +100,10 @@ func (p *Parser) ParseFile(r io.Reader) (*ast.File, error) {
 		// A statement sqlc has no node for converts to a TODO and stays in
 		// the list: the formatter needs its extent to keep it as written,
 		// and Parse filters it out for the compiler.
-		out := converter.convert(stmtNodes[i])
+		out, err := translateStmt(converter, stmtNodes[i])
+		if err != nil {
+			return nil, err
+		}
 
 		text := stmtNodes[i].Text()
 		idx := strings.Index(src[searchFrom:], text)
